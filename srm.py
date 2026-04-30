@@ -39,18 +39,22 @@ def sqrt_unwrapped(z):
     '''
     return np.sqrt(abs(z))*np.exp(0.5*1j*np.unwrap(np.angle(z)))
 
-def solve_symmetric_mobius(GammaA, GammaB, lower_rank=False):
+def solve_symmetric_mobius(GammaA, GammaB, Mnet=None):
     # GammaA : list of input reflection from port-A
     # GammaB : list of input reflection from port-B
-    # see equation (14) in the paper
-    H = np.array([[-b, -1, b*a, a] for a,b in zip(GammaA,GammaB)])
-    if lower_rank:
-        E = np.array([[0, 0, -1], [1, 0, 0], [0, 1, 0], [0, 0, 1]])
-        H = H@E
-    _,_,vh = np.linalg.svd(H) # compute the SVD
+    # see equation (14) in the paper. I reordered H to be vectorized column-wise.
+    G1 = np.array([[b, -b*a, 1, -a] for a,b in zip(GammaA,GammaB)])
+    if Mnet is not None:
+        p = np.array([[0,1],[1,0]])
+        Mnet_inv = np.linalg.inv(Mnet)
+        G2 = np.array([[b, -b*a, 1, -a] for a,b in zip(GammaB,GammaA)])@np.kron(Mnet_inv.T@p, p@Mnet_inv)
+        G  = np.vstack((G1,G2))
+    else:
+        G  = G1
+
+    _,_,vh = np.linalg.svd(G) # compute the SVD
     nullspace = vh[-1,:].conj()
-    nullspace = E@nullspace if lower_rank else nullspace  # undo E
-    return nullspace.reshape((2,2), order='C')    # get the nullspace and reshape as matrix
+    return nullspace.reshape((2,2), order='F')    # get the nullspace and reshape as matrix
 
 def solve_box(W, Gamma, rho=0, port_A=True):
     # if port_A is False, then use port_B
@@ -95,8 +99,7 @@ def solve_at_one_freq(symmetric, est_symmetric, reciprocal, est_reciprocal,
 
     # solve for H = A@P@B@P
     if use_symmetric_network:
-        APNinvAinv = solve_symmetric_mobius(GammaA, [mobius(Mnet@p,x) for x in GammaB], lower_rank=True)
-        H = APNinvAinv@Mnet@p
+        H = solve_symmetric_mobius(GammaA, GammaB, Mnet=Mnet)
     else:
         H  = solve_symmetric_mobius(GammaA, GammaB)
     Hinv = np.linalg.inv(H)
@@ -104,8 +107,7 @@ def solve_at_one_freq(symmetric, est_symmetric, reciprocal, est_reciprocal,
     # solve for fake thru; depending what was provided. if both ports are given, compute average
     if np.isnan(reciprocal_GammaA[0]):
         if use_symmetric_network:
-            PBinvNinvPNBP = solve_symmetric_mobius([mobius_inv(Mnet@p,x) for x in GammaA], reciprocal_GammaB, lower_rank=True)
-            Fb = Mnet@p@PBinvNinvPNBP
+            Fb = solve_symmetric_mobius(GammaA, reciprocal_GammaB, Mnet=Mnet)
         else:
             Fb = solve_symmetric_mobius(GammaA, reciprocal_GammaB)
         Fbinv = np.linalg.inv(Fb)
@@ -113,8 +115,7 @@ def solve_at_one_freq(symmetric, est_symmetric, reciprocal, est_reciprocal,
 
     elif np.isnan(reciprocal_GammaB[0]):
         if use_symmetric_network:
-            ANPNinvAinv = solve_symmetric_mobius(reciprocal_GammaA, [mobius(Mnet@p,x) for x in GammaB], lower_rank=True)
-            Fa = ANPNinvAinv@Mnet@p
+            Fa = solve_symmetric_mobius(reciprocal_GammaA, GammaB, Mnet=Mnet)
         else:
             Fa = solve_symmetric_mobius(reciprocal_GammaA, GammaB)
         Fainv = np.linalg.inv(Fa)
@@ -122,11 +123,8 @@ def solve_at_one_freq(symmetric, est_symmetric, reciprocal, est_reciprocal,
 
     else:
         if use_symmetric_network:
-            ANPNinvAinv = solve_symmetric_mobius(reciprocal_GammaA, [mobius(Mnet@p,x) for x in GammaB], lower_rank=True)
-            Fa = ANPNinvAinv@Mnet@p
-
-            PBinvNinvPNBP = solve_symmetric_mobius([mobius_inv(Mnet@p,x) for x in GammaA], reciprocal_GammaB, lower_rank=True)
-            Fb = Mnet@p@PBinvNinvPNBP
+            Fa = solve_symmetric_mobius(reciprocal_GammaA, GammaB, Mnet=Mnet)
+            Fb = solve_symmetric_mobius(GammaA, reciprocal_GammaB, Mnet=Mnet)
         else:
             Fa = solve_symmetric_mobius(reciprocal_GammaA, GammaB)
             Fb = solve_symmetric_mobius(GammaA, reciprocal_GammaB)

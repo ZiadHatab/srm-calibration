@@ -6,12 +6,12 @@ A self-calibration procedure for vector network analyzers (VNAs) that uses parti
 
 SRM calibration involves measuring multiple partially defined standards. The measurements includes:
 
-- At least 3 unique one-port measurements, such as short, open, and match.
+- At least 3 unique one-port measurements, such as short, open, and match (see note below).
 - A two-port reciprocal device.
 - One-port measurement using the two-port device and the one-port standards.
 - A match standard at each port to set the reference impedance (can be non-linearly fit if model provided).
 
-You can reduced the symmetric one-port standards to at least 2, if the two-port device is symmetric (this is off by default and is not stable).
+> **Note:** You can reduce the number of symmetric one-port standards to two when the two-port device is symmetric. This option is off by default because it works well only if the two-port device is *not* a Thru — for example, if it has length (making it band-limited) or provides approximately constant attenuation (e.g., an attenuator). You can enable this option by setting `use_symmetric_network=True` when creating the `SRM` instance.
 
 During calibration, all standards are not specified except for the match standard. However, an estimate of the standards should be provided to resolve order/sign ambiguity during the calculations. The picture below provides a diagrammatic description of the standards. See [1] for details on an alternative implementation of the network-load standard using half of the network (also see CPW example below).
 
@@ -134,13 +134,13 @@ _Comparison of SRM extracted match model against TRL measurement_
 
 ## Crediting
 
-If you use this method in your research or publications, please cite our main paper [1]. If you use the automatic model extraction procedure consider citing as well [2]. If you use the measurement data, consider citing this repository and stamp the date of data access.
+If you use this method in research or publications, please cite the main paper [1]. If you use the automatic model‑extraction procedure, please also cite [2]. If you use the measurement data, cite this repository and include the date you accessed the data.
 
 ## References
 
 [1] Z. Hatab, M. E. Gadringer and W. Bösch, "Symmetric-Reciprocal-Match Method for Vector Network Analyzer Calibration," in _IEEE Transactions on Instrumentation and Measurement_, vol. 73, pp. 1-11, 2024, Art no. 1001911, doi: [10.1109/TIM.2024.3350124](https://doi.org/10.1109/TIM.2024.3350124), e-print: <https://arxiv.org/abs/2309.02886>
 
-[2] Z. Hatab, M. E. Gadringer, A. Arsanjani and W. Bösch, "Automatic Model Extraction of the Match Standard in Symmetric-Reciprocal-Match Calibration," arXiv e-print: <https://arxiv.org/abs/2509.18426>
+[2] Z. Hatab, M. E. Gadringer, A. Arsanjani and W. Bösch, "Automatic Model Extraction of the Match Standard in Symmetric–Reciprocal–Match Calibration," in IEEE Transactions on Instrumentation and Measurement, vol. 75, pp. 1-9, 2026, Art no. 8002309, doi: [10.1109/TIM.2026.3664542](https://doi.org/10.1109/TIM.2026.3664542), e-print: <https://arxiv.org/abs/2509.18426>
 
 ## License
 
